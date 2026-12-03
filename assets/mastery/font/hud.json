@@ -128,6 +128,15 @@
     },
     {
       "type": "bitmap",
+      "file": "mastery:font/hud_icon_totem.png",
+      "ascent": 14,
+      "height": 16,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "mastery:font/bar_icon_sword.png",
       "ascent": -5,
       "height": 16,
@@ -214,6 +223,15 @@
       "height": 16,
       "chars": [
         "\ue320\ue321\ue322\ue323\ue324\ue325\ue326\ue327\ue328\ue329\ue32a\ue32b\ue32c\ue32d\ue32e\ue32f\ue330"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mastery:font/bar_icon_totem.png",
+      "ascent": -5,
+      "height": 16,
+      "chars": [
+        "\ue340\ue341\ue342\ue343\ue344\ue345\ue346\ue347\ue348\ue349\ue34a\ue34b\ue34c\ue34d\ue34e\ue34f\ue350"
       ]
     },
     {
