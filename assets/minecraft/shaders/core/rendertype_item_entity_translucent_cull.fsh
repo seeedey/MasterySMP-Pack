@@ -580,9 +580,14 @@ vec4 timer(vec2 p, float px, float ph, vec3 k) {
 
 // ---- the seal ----------------------------------------------------------------------------------------------------
 // The circle the totem opens on the ground: a twelve-ray sun in the middle, a band of glyphs turning round it, and a rim
-// that fills as each player is drawn in.
+// that fills as each player is drawn in. Pixelated, to sit with vanilla's textures.
+
+const float SEAL_PIXELS = 128.0;    // across the whole seal
 
 vec4 seal(vec2 p, float px, float ph, vec3 k) {
+    // drawn on a grid of square pixels: every pixel takes the value at its centre
+    p = (floor(p * SEAL_PIXELS * 0.5) + 0.5) * 2.0 / SEAL_PIXELS;
+    px = 1.0 / SEAL_PIXELS;
     float filled = k.r, presence = k.g, pulse = k.b;
     float r = length(p);
     float angle = atan(p.y, p.x) / TAU + 0.5;
@@ -618,10 +623,11 @@ vec4 seal(vec2 p, float px, float ph, vec3 k) {
     float pool = exp(-r * r * 3.5) * (0.22 + 0.4 * pulse) + fill * 0.20;
     float breath = 0.82 + 0.18 * sin(ph * TAU * 4.0);
     float light = lines * breath + rim * 0.85 + pool;
+    light = floor(light * 5.0 + 0.5) / 5.0;    // a few flat tones instead of a gradient
     vec3 col = mix(vec3(0.95, 0.56, 0.08), vec3(1.0, 0.80, 0.30), smoothstep(0.1, 0.7, light));
     col = mix(col, vec3(1.0, 0.97, 0.84), clamp(rim * 0.35 + pulse * 0.55 * smoothstep(0.3, 1.0, light), 0.0, 1.0));
     float a = clamp(light * (0.85 + 0.6 * pulse), 0.0, 0.95) * presence;
-    return vec4(col, a * (1.0 - smoothstep(0.965, 0.985, r)));
+    return vec4(col, a * step(r, 0.975));
 }
 
 // ---- depth -------------------------------------------------------------------------------------------------------
