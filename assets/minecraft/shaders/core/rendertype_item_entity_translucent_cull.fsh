@@ -9,7 +9,8 @@
 //
 // The marker is a flat colour no vanilla item texture uses:
 //     a = 248   the signature
-//     r         10 slash, 11 sigil, 12 beam, 13 sky, 14 rift, 15 cleave, 16 wraith, 17 timer
+//     r         10 slash, 11 sigil, 12 beam, 13 sky, 14 rift, 15 cleave, 16 wraith, 17 timer,
+//               18 seal (the Totem Games)
 //     b         the clock: an animated sprite, one frame a tick, 0..255 (12.8 s). The item pass has no time uniform.
 //
 // Tint parameters, from custom_model_data colors[0]:
@@ -21,6 +22,7 @@
 //     cleave   r life 0..1    g crimson 0..1 (ember at 0) b intensity
 //     wraith   r presence     g voice                    b flash
 //     timer    r minutes      g seconds                  b flash     (r and g each hold 4n + 2, so a rounding slip is harmless)
+//     seal     r rim filled   g presence                 b pulse
 
 uniform sampler2D Sampler0;
 
@@ -576,6 +578,52 @@ vec4 timer(vec2 p, float px, float ph, vec3 k) {
     return vec4(col, clamp(a, 0.0, 0.97));
 }
 
+// ---- the seal ----------------------------------------------------------------------------------------------------
+// The circle the totem opens on the ground: a twelve-ray sun in the middle, a band of glyphs turning round it, and a rim
+// that fills as each player is drawn in.
+
+vec4 seal(vec2 p, float px, float ph, vec3 k) {
+    float filled = k.r, presence = k.g, pulse = k.b;
+    float r = length(p);
+    float angle = atan(p.y, p.x) / TAU + 0.5;
+
+    float lines = ring(r, 0.945, 0.006, px) + ring(r, 0.80, 0.004, px) * 0.8 + ring(r, 0.62, 0.005, px) + ring(r, 0.30, 0.006, px);
+    lines += glyphs(angle + ph, r, 0.655, 0.765, 36.0, 5.0, px) * 0.9;
+
+    // the sun: straight-sided points between the inner circle and the next, long and short by turns
+    float u = fract(angle * 12.0 - ph * 2.0);
+    float side = abs(u - 0.5) * 2.0;
+    float tall = mod(floor(angle * 12.0 - ph * 2.0), 2.0) < 0.5 ? 0.60 : 0.48;
+    float along = (r - 0.32) / (tall - 0.32);
+    float edge = (1.0 - along) * 0.62 - side;
+    float w = px * 12.0 / max(r * TAU, 0.2);
+    float inPoint = step(0.0, along) * step(along, 1.0);
+    float outline = (1.0 - smoothstep(0.05, 0.05 + w * 2.0, abs(edge))) * inPoint;
+    float fill = smoothstep(0.0, w, edge) * inPoint;
+    lines += outline * 0.95;
+
+    // two squares turning in the middle
+    for (int i = 0; i < 2 + DYN0; i++) {
+        float a = TAU * ((i == 0 ? 1.0 : -1.0) * ph + float(i) * 0.125);
+        vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+        lines += (1.0 - smoothstep(0.004, 0.004 + px * 1.5, abs(max(abs(q.x), abs(q.y)) - 0.20))) * 0.8;
+    }
+
+    float round12 = fract(angle + 0.25);
+    float lit = step(round12, filled) * step(0.004, filled);
+    float band = 1.0 - smoothstep(0.045, 0.045 + px * 2.0, abs(r - 0.873));
+    float cells = smoothstep(0.03, 0.03 + px * 4.0, min(fract(round12 * 48.0), 1.0 - fract(round12 * 48.0)));
+    float rim = band * lit * cells;
+
+    float pool = exp(-r * r * 3.5) * (0.22 + 0.4 * pulse) + fill * 0.20;
+    float breath = 0.82 + 0.18 * sin(ph * TAU * 4.0);
+    float light = lines * breath + rim * 0.85 + pool;
+    vec3 col = mix(vec3(0.95, 0.56, 0.08), vec3(1.0, 0.80, 0.30), smoothstep(0.1, 0.7, light));
+    col = mix(col, vec3(1.0, 0.97, 0.84), clamp(rim * 0.35 + pulse * 0.55 * smoothstep(0.3, 1.0, light), 0.0, 1.0));
+    float a = clamp(light * (0.85 + 0.6 * pulse), 0.0, 0.95) * presence;
+    return vec4(col, a * (1.0 - smoothstep(0.965, 0.985, r)));
+}
+
 // ---- depth -------------------------------------------------------------------------------------------------------
 
 float depthAt(vec3 p) {
@@ -599,7 +647,7 @@ void main() {
     vec3 edgeV = (dPy * dLx.x - dPx * dLy.x) / det;
 
     vec4 m = texel * 255.0;
-    if (abs(m.a - 248.0) < 0.5 && m.r > 9.5 && m.r < 17.5) {
+    if (abs(m.a - 248.0) < 0.5 && m.r > 9.5 && m.r < 18.5) {
         float ph = floor(m.b + 0.5) / 256.0;
         vec3 k = fxTint.rgb;
         vec2 p = fxLocal * 2.0 - 1.0;
@@ -609,7 +657,10 @@ void main() {
             fragColor = sky(normalize(fxPos), ph, k);
             return;
         }
-        if (m.r > 16.5) {
+        if (m.r > 17.5) {
+            col = seal(p, px, ph, k);
+            gl_FragDepth = gl_FragCoord.z;
+        } else if (m.r > 16.5) {
             col = timer(p, px, ph, k);
             gl_FragDepth = depthAt(fxPos + normalize(fxPos) * 1.0);
         } else if (m.r > 15.5) {

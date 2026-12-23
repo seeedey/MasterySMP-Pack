@@ -5,6 +5,11 @@ The resource pack for the **Mastery SMP** server (Java Edition **1.21.11**):
 - the Master Sword and the Leviathan Axe models and textures
 - the core shader for the slash, sigil, beam, sky, rift, cleave, wraith and timer effects
 - the HUD font
+- the Builder's outfit and houses, for the MasteryAddons plugin by tyo
+- the throwing discs and their ability icons, for the MasteryDisc plugin by tyo (based on Throwing Disc Backport by
+  DerexXD, MIT: see `LICENSE-Throwing-Disc-Backport.txt`)
+
+It is the only pack the server needs: Mastery, MasteryAddons and MasteryDisc all use it.
 
 ## Playing on the server
 
